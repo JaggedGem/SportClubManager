@@ -1,0 +1,51 @@
+# --- Build outputs ---
+target/
+build/
+out/
+dist/
+
+# Keep wrapper jar if Maven wrapper is added later
+!.mvn/wrapper/maven-wrapper.jar
+
+# --- Java ---
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# --- Maven/Gradle local cache-style leftovers ---
+.mvn/timing.properties
+
+# --- IntelliJ IDEA ---
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# --- Eclipse / NetBeans / VS Code ---
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.springBeans
+.sts4-cache
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+.vscode/
+
+# --- OS files ---
+.DS_Store
+Thumbs.db
+
+# --- Local tooling downloaded in repo ---
+.tools/
+
+# --- Application runtime data ---
+# Keep data folder in repo, ignore generated runtime contents
+data/*
+!data/.gitkeep
