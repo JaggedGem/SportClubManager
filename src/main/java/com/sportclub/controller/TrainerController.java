@@ -190,6 +190,7 @@ public class TrainerController {
         TextField lastNameField = new TextField(editMode ? existing.getLastName() : "");
         TextField emailField = new TextField(editMode ? existing.getEmail() : "");
         TextField phoneField = new TextField(editMode ? safe(existing.getPhone()) : "");
+        phoneField.setPromptText("+373-69-123-456");
         TextField specializationField = new TextField(editMode ? safe(existing.getSpecialization()) : "");
 
         GridPane grid = new GridPane();

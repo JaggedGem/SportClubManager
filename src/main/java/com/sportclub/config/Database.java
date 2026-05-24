@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +16,58 @@ public final class Database {
 
     private static final String DB_PATH = "data/sportclub.db";
     private static final String DB_URL = "jdbc:sqlite:" + DB_PATH;
+    private static final String LEGACY_SEED_MARKER_EMAIL = "andrei.ionescu@sportclub.com";
+
+    private static final String[][] DEFAULT_IDENTITIES = {
+            {"Achiruș", "Constantin", "Nicolae"},
+            {"Batițchi", "Nicolae", "Denis"},
+            {"Beșliu", "Dan", "Mihail"},
+            {"Bragari", "Eduard", "Viorel"},
+            {"Caraman", "Pavel", "Stanislav"},
+            {"Ciutac", "Adriana", "Andrei"},
+            {"Cîrlan", "Ion", "Vitalie"},
+            {"Comanac", "Patricia", "Tudor"},
+            {"Corciu", "Alexandru", "Grigore"},
+            {"Crețu", "Sergiu", "Serghei"},
+            {"Găină", "Vladislav", "Liviu"},
+            {"Gojan", "Marin", "Oleg"},
+            {"Grigoriță", "Salomeia", "Ruslan"},
+            {"Istrati", "Oxana", "Sergiu"},
+            {"Jumiga", "Virineea", "Victor"},
+            {"Macari", "Nicolae", ""},
+            {"Medinschi", "Vladislav", "Vasile"},
+            {"Miron", "Dragoș", "Vasile"},
+            {"Mironova", "Ecaterina", "Andrei"},
+            {"Munteanu", "Alexandrina", ""},
+            {"Nedelco", "Maxim", "Igor"},
+            {"Nicolai", "Petru", "Andrei"},
+            {"Nitrean", "Remos", "Iaroslav"},
+            {"Orlețchi", "Bogdan", "Victor"},
+            {"Pascaru", "Gabriel", ""},
+            {"Poclitar", "Artemie", "Ivan"},
+            {"Postoroncă", "Sergiu", "Ion"},
+            {"Prijilevschi", "Daniel", "Alexandru"},
+            {"Roman", "Mădălina", "Viorel"},
+            {"Sava", "Damian", "Vitalie"},
+            {"Stepan", "Gabriela", "Gheorghe"},
+            {"Stici", "Denis", "Ion"},
+            {"Tilipeț", "Dumitru", "Vladimir"}
+    };
+
+    private static final String[] TRAINER_SPECIALIZATIONS = {
+            "Strength & Conditioning",
+            "Swimming",
+            "Boxing",
+            "Yoga",
+            "Tennis"
+    };
+
+    private static final String[] MEMBERSHIP_ROTATION = {
+            "STANDARD",
+            "BASIC",
+            "PREMIUM",
+            "VIP"
+    };
 
     private Database() {
     }
@@ -24,6 +77,7 @@ public final class Database {
             Files.createDirectories(Path.of("data"));
             try (Connection connection = getConnection()) {
                 createTables(connection);
+                migrateLegacySeedDataIfNeeded(connection);
                 seedDataIfEmpty(connection);
             }
         } catch (Exception e) {
@@ -83,6 +137,42 @@ public final class Database {
         }
     }
 
+    private static void migrateLegacySeedDataIfNeeded(Connection connection) throws SQLException {
+        if (!shouldMigrateLegacySeedData(connection)) {
+            return;
+        }
+
+        connection.setAutoCommit(false);
+        try {
+            try (Statement statement = connection.createStatement()) {
+                statement.executeUpdate("DELETE FROM members");
+                statement.executeUpdate("DELETE FROM sections");
+                statement.executeUpdate("DELETE FROM trainers");
+            }
+            insertSeedData(connection);
+            connection.commit();
+        } catch (SQLException e) {
+            connection.rollback();
+            throw e;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+    }
+
+    private static boolean shouldMigrateLegacySeedData(Connection connection) throws SQLException {
+        if (countRows(connection, "trainers") != 5 || countRows(connection, "members") != 15 || countRows(connection, "sections") != 5) {
+            return false;
+        }
+
+        String sql = "SELECT 1 FROM trainers WHERE email = ? LIMIT 1";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, LEGACY_SEED_MARKER_EMAIL);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
     private static void seedDataIfEmpty(Connection connection) throws SQLException {
         if (tableHasRows(connection, "trainers")) {
             return;
@@ -90,9 +180,7 @@ public final class Database {
 
         connection.setAutoCommit(false);
         try {
-            List<Integer> trainerIds = insertSeedTrainers(connection);
-            List<Integer> sectionIds = insertSeedSections(connection, trainerIds);
-            insertSeedMembers(connection, sectionIds);
+            insertSeedData(connection);
             connection.commit();
         } catch (SQLException e) {
             connection.rollback();
@@ -103,11 +191,21 @@ public final class Database {
     }
 
     private static boolean tableHasRows(Connection connection, String tableName) throws SQLException {
+        return countRows(connection, tableName) > 0;
+    }
+
+    private static int countRows(Connection connection, String tableName) throws SQLException {
         String sql = "SELECT COUNT(*) FROM " + tableName;
         try (Statement statement = connection.createStatement();
              ResultSet resultSet = statement.executeQuery(sql)) {
-            return resultSet.next() && resultSet.getInt(1) > 0;
+            return resultSet.next() ? resultSet.getInt(1) : 0;
         }
+    }
+
+    private static void insertSeedData(Connection connection) throws SQLException {
+        List<Integer> trainerIds = insertSeedTrainers(connection);
+        List<Integer> sectionIds = insertSeedSections(connection, trainerIds);
+        insertSeedMembers(connection, sectionIds);
     }
 
     private static List<Integer> insertSeedTrainers(Connection connection) throws SQLException {
@@ -116,23 +214,20 @@ public final class Database {
                 VALUES(?,?,?,?,?)
                 """;
 
-        String[][] trainers = {
-                {"Andrei", "Ionescu", "andrei.ionescu@sportclub.com", "+40-721-100-101", "Strength & Conditioning"},
-                {"Maria", "Popa", "maria.popa@sportclub.com", "+40-722-200-202", "Swimming"},
-                {"Victor", "Dumitru", "victor.dumitru@sportclub.com", "+40-723-300-303", "Boxing"},
-                {"Elena", "Stan", "elena.stan@sportclub.com", "+40-724-400-404", "Yoga"},
-                {"Radu", "Georgescu", "radu.georgescu@sportclub.com", "+40-725-500-505", "Tennis"}
-        };
-
         List<Integer> ids = new ArrayList<>();
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            for (String[] t : trainers) {
-                statement.setString(1, t[0]);
-                statement.setString(2, t[1]);
-                statement.setString(3, t[2]);
-                statement.setString(4, t[3]);
-                statement.setString(5, t[4]);
+            for (int i = 0; i < TRAINER_SPECIALIZATIONS.length; i++) {
+                String[] identity = DEFAULT_IDENTITIES[i];
+                String firstName = buildFirstName(identity[1], identity[2]);
+                String lastName = identity[0];
+
+                statement.setString(1, firstName);
+                statement.setString(2, lastName);
+                statement.setString(3, buildEmail(firstName, lastName, "trainer", i + 1));
+                statement.setString(4, buildMoldovaPhone(68, 100_101 + (i * 101)));
+                statement.setString(5, TRAINER_SPECIALIZATIONS[i]);
                 statement.executeUpdate();
+
                 try (ResultSet keys = statement.getGeneratedKeys()) {
                     if (keys.next()) {
                         ids.add(keys.getInt(1));
@@ -165,6 +260,7 @@ public final class Database {
                 statement.setDouble(3, (Double) s[2]);
                 statement.setInt(4, (Integer) s[3]);
                 statement.executeUpdate();
+
                 try (ResultSet keys = statement.getGeneratedKeys()) {
                     if (keys.next()) {
                         ids.add(keys.getInt(1));
@@ -181,35 +277,64 @@ public final class Database {
                 VALUES(?,?,?,?,?,?,?)
                 """;
 
-        Object[][] members = {
-                {"Alex", "Marin", "alex.marin@sportclub.com", "+40-731-111-111", 22, "STANDARD", sectionIds.get(0)},
-                {"Bianca", "Rusu", "bianca.rusu@sportclub.com", "+40-731-111-112", 19, "BASIC", sectionIds.get(0)},
-                {"Cristian", "Neagu", "cristian.neagu@sportclub.com", "+40-731-111-113", 28, "PREMIUM", sectionIds.get(0)},
-                {"Denisa", "Matei", "denisa.matei@sportclub.com", "+40-731-111-114", 24, "STANDARD", sectionIds.get(1)},
-                {"Emil", "Preda", "emil.preda@sportclub.com", "+40-731-111-115", 31, "VIP", sectionIds.get(1)},
-                {"Flavia", "Ilie", "flavia.ilie@sportclub.com", "+40-731-111-116", 27, "PREMIUM", sectionIds.get(1)},
-                {"George", "Nistor", "george.nistor@sportclub.com", "+40-731-111-117", 25, "STANDARD", sectionIds.get(2)},
-                {"Horia", "Mocanu", "horia.mocanu@sportclub.com", "+40-731-111-118", 33, "VIP", sectionIds.get(2)},
-                {"Ioana", "Munteanu", "ioana.munteanu@sportclub.com", "+40-731-111-119", 21, "BASIC", sectionIds.get(2)},
-                {"Jasmina", "Voicu", "jasmina.voicu@sportclub.com", "+40-731-111-120", 30, "PREMIUM", sectionIds.get(3)},
-                {"Karla", "Mihai", "karla.mihai@sportclub.com", "+40-731-111-121", 29, "STANDARD", sectionIds.get(3)},
-                {"Luca", "Toma", "luca.toma@sportclub.com", "+40-731-111-122", 18, "BASIC", sectionIds.get(3)},
-                {"Mara", "Petrescu", "mara.petrescu@sportclub.com", "+40-731-111-123", 26, "PREMIUM", sectionIds.get(4)},
-                {"Nicu", "Serban", "nicu.serban@sportclub.com", "+40-731-111-124", 35, "VIP", sectionIds.get(4)},
-                {"Oana", "Dobre", "oana.dobre@sportclub.com", "+40-731-111-125", 23, "STANDARD", sectionIds.get(4)}
-        };
-
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
-            for (Object[] m : members) {
-                statement.setString(1, (String) m[0]);
-                statement.setString(2, (String) m[1]);
-                statement.setString(3, (String) m[2]);
-                statement.setString(4, (String) m[3]);
-                statement.setInt(5, (Integer) m[4]);
-                statement.setString(6, (String) m[5]);
-                statement.setInt(7, (Integer) m[6]);
+            int memberIndex = 0;
+            for (int i = TRAINER_SPECIALIZATIONS.length; i < DEFAULT_IDENTITIES.length; i++) {
+                String[] identity = DEFAULT_IDENTITIES[i];
+                String firstName = buildFirstName(identity[1], identity[2]);
+                String lastName = identity[0];
+
+                statement.setString(1, firstName);
+                statement.setString(2, lastName);
+                statement.setString(3, buildEmail(firstName, lastName, "member", memberIndex + 1));
+                statement.setString(4, buildMoldovaPhone(memberIndex % 2 == 0 ? 69 : 67, 200_001 + memberIndex));
+                statement.setInt(5, 18 + (memberIndex % 17));
+                statement.setString(6, MEMBERSHIP_ROTATION[memberIndex % MEMBERSHIP_ROTATION.length]);
+                statement.setInt(7, sectionIds.get(memberIndex % sectionIds.size()));
                 statement.executeUpdate();
+
+                memberIndex++;
             }
         }
+    }
+
+    private static String buildFirstName(String givenName, String middleName) {
+        if (middleName == null || middleName.isBlank()) {
+            return givenName;
+        }
+        return givenName + " " + middleName;
+    }
+
+    private static String buildEmail(String firstName, String lastName, String fallbackPrefix, int index) {
+        String firstSlug = toAsciiSlug(firstName);
+        String lastSlug = toAsciiSlug(lastName);
+        String localPart = (firstSlug + "." + lastSlug)
+                .replaceAll("\\.{2,}", ".")
+                .replaceAll("^\\.+|\\.+$", "");
+
+        if (localPart.isBlank()) {
+            localPart = fallbackPrefix + index;
+        }
+
+        return localPart + "@sportclub.md";
+    }
+
+    private static String buildMoldovaPhone(int prefix, int localNumber) {
+        String local = String.format("%06d", localNumber % 1_000_000);
+        return String.format("+373-%02d-%s-%s", prefix, local.substring(0, 3), local.substring(3));
+    }
+
+    private static String toAsciiSlug(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toLowerCase();
+
+        return normalized
+                .replaceAll("[^a-z0-9]+", ".")
+                .replaceAll("^\\.+|\\.+$", "");
     }
 }

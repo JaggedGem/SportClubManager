@@ -1,6 +1,13 @@
 .root-pane {
     -fx-background-color: #04070e;
     -fx-font-family: "Segoe UI", "Inter", "Roboto", sans-serif;
+    -fx-text-base-color: #dbe8ff;
+    -fx-focused-text-base-color: #ffffff;
+    -fx-dark-text-color: #dbe8ff;
+    -fx-mid-text-color: #dbe8ff;
+    -fx-light-text-color: #ffffff;
+    -fx-selection-bar: #1b4670;
+    -fx-selection-bar-non-focused: #1a3f63;
 }
 
 .content-area {
@@ -71,10 +78,26 @@
     -fx-text-fill: #f6f9ff;
 }
 
+.nav-button:focused,
+.nav-button:armed,
+.nav-button:pressed {
+    -fx-background-color: #111c30;
+    -fx-text-fill: #f6f9ff;
+}
+
 .nav-button-active {
     -fx-background-color: #12233a;
     -fx-text-fill: #63c9ff;
     -fx-font-weight: 600;
+    -fx-border-color: #63c9ff;
+    -fx-border-width: 0 0 0 3;
+}
+
+.nav-button-active:focused,
+.nav-button-active:armed,
+.nav-button-active:pressed {
+    -fx-background-color: #12233a;
+    -fx-text-fill: #63c9ff;
     -fx-border-color: #63c9ff;
     -fx-border-width: 0 0 0 3;
 }
@@ -234,6 +257,13 @@
     -fx-background-color: #2997c7;
 }
 
+.primary-button:focused,
+.primary-button:armed,
+.primary-button:pressed {
+    -fx-background-color: #2997c7;
+    -fx-text-fill: #f7fbff;
+}
+
 .secondary-button {
     -fx-background-color: #112037;
     -fx-text-fill: #d8e6ff;
@@ -244,6 +274,14 @@
     -fx-background-color: #1a2f4d;
 }
 
+.secondary-button:focused,
+.secondary-button:armed,
+.secondary-button:pressed {
+    -fx-background-color: #1a2f4d;
+    -fx-text-fill: #d8e6ff;
+    -fx-border-color: #243857;
+}
+
 .danger-button {
     -fx-background-color: #9f3044;
     -fx-text-fill: #ffffff;
@@ -251,6 +289,13 @@
 
 .danger-button:hover {
     -fx-background-color: #ba4158;
+}
+
+.danger-button:focused,
+.danger-button:armed,
+.danger-button:pressed {
+    -fx-background-color: #ba4158;
+    -fx-text-fill: #ffffff;
 }
 
 .table-view {
@@ -285,11 +330,37 @@
     -fx-background-color: #09101d;
 }
 
-.table-row-cell:selected {
+.table-view:focused .table-row-cell:filled:selected,
+.table-row-cell:filled:selected {
+    -fx-background: #1b4670;
     -fx-background-color: #1b4670;
+    -fx-text-background-color: #ffffff;
 }
 
-.table-row-cell:selected .text {
+.table-view:focused .table-row-cell:filled:selected .table-cell,
+.table-row-cell:filled:selected .table-cell {
+    -fx-background: #1b4670;
+    -fx-text-background-color: #ffffff;
+    -fx-text-fill: #ffffff;
+}
+
+.table-view:focused .table-row-cell:filled:selected .text,
+.table-row-cell:filled:selected .text {
+    -fx-fill: #ffffff;
+}
+
+.list-cell:filled:selected,
+.tree-cell:filled:selected,
+.table-row-cell:filled:selected,
+.tree-table-row-cell:filled:selected {
+    -fx-text-fill: #ffffff;
+    -fx-text-background-color: #ffffff;
+}
+
+.list-cell:filled:selected .text,
+.tree-cell:filled:selected .text,
+.table-row-cell:filled:selected .text,
+.tree-table-row-cell:filled:selected .text {
     -fx-fill: #ffffff;
 }
 

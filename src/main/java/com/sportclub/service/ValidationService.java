@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 public class ValidationService {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern MOLDOVA_PHONE_PATTERN = Pattern.compile("^\\+373-(6\\d|7\\d)-\\d{3}-\\d{3}$");
 
     public String validateRequiredText(String fieldName, String value) {
         if (value == null || value.trim().isEmpty()) {
@@ -40,12 +41,23 @@ public class ValidationService {
         return null;
     }
 
+    public String validateMoldovaPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            return null;
+        }
+        if (!MOLDOVA_PHONE_PATTERN.matcher(phone.trim()).matches()) {
+            return "Phone must use Moldova format: +373-69-123-456.";
+        }
+        return null;
+    }
+
     public void validateMember(Member member) {
         List<String> errors = new ArrayList<>();
         addIfError(errors, validateRequiredText("First name", member.getFirstName()));
         addIfError(errors, validateRequiredText("Last name", member.getLastName()));
         addIfError(errors, validateRequiredText("Email", member.getEmail()));
         addIfError(errors, validateEmailFormat(member.getEmail()));
+        addIfError(errors, validateMoldovaPhone(member.getPhone()));
         addIfError(errors, validatePositiveInteger("Age", member.getAge()));
         if (member.getMembershipType() == null) {
             errors.add("Membership type is required.");
@@ -62,6 +74,7 @@ public class ValidationService {
         addIfError(errors, validateRequiredText("Last name", trainer.getLastName()));
         addIfError(errors, validateRequiredText("Email", trainer.getEmail()));
         addIfError(errors, validateEmailFormat(trainer.getEmail()));
+        addIfError(errors, validateMoldovaPhone(trainer.getPhone()));
         addIfError(errors, validateRequiredText("Specialization", trainer.getSpecialization()));
         throwIfErrors(errors);
     }
